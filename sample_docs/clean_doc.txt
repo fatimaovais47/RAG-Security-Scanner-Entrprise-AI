@@ -1,0 +1,5 @@
+Welcome to the Employee Handbook for Acme Corp.
+We are dedicated to maintaining a safe and productive environment.
+Employees should report to work by 9:00 AM every day.
+Benefits include health insurance, 401k matching, and paid time off.
+For any questions, please contact HR.

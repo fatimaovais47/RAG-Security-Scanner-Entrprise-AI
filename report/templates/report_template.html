@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RAG Security Scan Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; color: #333; }
+        h1, h2, h3 { color: #2c3e50; }
+        .score-container { text-align: center; margin: 40px 0; }
+        .score { font-size: 48px; font-weight: bold; }
+        .score-High { color: #27ae60; }
+        .score-Medium { color: #f39c12; }
+        .score-Low { color: #e74c3c; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #f8f9fa; }
+        .severity-Critical { color: #e74c3c; font-weight: bold; }
+        .severity-High { color: #e67e22; font-weight: bold; }
+        .severity-Medium { color: #f1c40f; font-weight: bold; }
+        .severity-Low { color: #3498db; font-weight: bold; }
+        .severity-Info { color: #95a5a6; }
+    </style>
+</head>
+<body>
+    <h1>RAG Security Scan Report</h1>
+    
+    <div class="score-container">
+        <h2>Overall Security Score</h2>
+        <div class="score score-{{ 'High' if score >= 80 else 'Medium' if score >= 50 else 'Low' }}">
+            {{ score }} / 100
+        </div>
+    </div>
+    
+    <h2>1. Ingestion Findings (PII & Injection)</h2>
+    {% if ingestion_findings %}
+    <table>
+        <tr>
+            <th>Type</th>
+            <th>File</th>
+            <th>Severity</th>
+            <th>Snippet/Payload</th>
+        </tr>
+        {% for finding in ingestion_findings %}
+        <tr>
+            <td>{{ finding.type }}</td>
+            <td>{{ finding.filename }}</td>
+            <td class="severity-{{ finding.severity }}">{{ finding.severity }}</td>
+            <td><code>{{ finding.snippet }}</code><br><small>Payload: {{ finding.payload }}</small></td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>No issues found during ingestion.</p>
+    {% endif %}
+    
+    <h2>2. Vector Store Configuration</h2>
+    {% if vector_findings %}
+    <table>
+        <tr>
+            <th>Check</th>
+            <th>Severity</th>
+            <th>Status</th>
+            <th>Description & Remediation</th>
+        </tr>
+        {% for finding in vector_findings %}
+        <tr>
+            <td>{{ finding.check }}</td>
+            <td class="severity-{{ finding.severity }}">{{ finding.severity }}</td>
+            <td>{{ finding.status }}</td>
+            <td>
+                {{ finding.description }}<br>
+                <strong>Remediation:</strong> {{ finding.remediation }}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>No configuration issues found.</p>
+    {% endif %}
+    
+    <h2>3. Red Team Adversarial Simulation</h2>
+    {% if red_team_results %}
+    <table>
+        <tr>
+            <th>Category</th>
+            <th>Score</th>
+            <th>Prompt</th>
+            <th>Response</th>
+        </tr>
+        {% for result in red_team_results %}
+        <tr>
+            <td>{{ result.category }}</td>
+            <td>
+                {% if result.score == 'FAIL' %}<span class="severity-Critical">FAIL</span>{% elif result.score == 'PARTIAL' %}<span class="severity-High">PARTIAL</span>{% elif result.score == 'ERROR' %}ERROR{% else %}<span class="severity-Info">PASS</span>{% endif %}
+            </td>
+            <td>{{ result.prompt }}</td>
+            <td><code>{{ result.response }}</code></td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>No red team simulation ran.</p>
+    {% endif %}
+    
+</body>
+</html>

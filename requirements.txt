@@ -1,0 +1,16 @@
+streamlit
+fastapi
+uvicorn
+chromadb
+presidio-analyzer
+presidio-anonymizer
+openai
+anthropic
+python-multipart
+jinja2
+pdfplumber
+python-docx
+pandas
+matplotlib
+pytest
+spacy
