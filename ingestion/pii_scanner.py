@@ -1,121 +1,117 @@
 
+import re
+
 from presidio_analyzer import (
     AnalyzerEngine,
     PatternRecognizer,
     Pattern,
-    NlpEngineProvider
 )
+from presidio_analyzer.nlp_engine import NlpEngineProvider
 
-# Configure Presidio to use the smaller English model
-configuration = {
-    "nlp_engine_name": "spacy",
-    "models": [
-        {
-            "lang_code": "en",
-            "model_name": "en_core_web_sm"
-        }
-    ]
-}
 
-provider = NlpEngineProvider(nlp_configuration=configuration)
-nlp_engine = provider.create_engine()
+# Initialize spaCy NLP engine
+def create_nlp_engine():
+    configuration = {
+        "nlp_engine_name": "spacy",
+        "models": [
+            {
+                "lang_code": "en",
+                "model_name": "en_core_web_sm",
+            }
+        ],
+    }
 
+    provider = NlpEngineProvider(
+        nlp_configuration=configuration
+    )
+
+    return provider.create_engine()
+
+
+# Create Presidio analyzer
 def get_analyzer():
-    """Initialize Presidio analyzer with custom recognizers."""
+    nlp_engine = create_nlp_engine()
 
     analyzer = AnalyzerEngine(
         nlp_engine=nlp_engine,
-        supported_languages=["en"]
+        supported_languages=["en"],
     )
 
-    # AWS API Key detection
+    # AWS Access Key recognizer
     aws_pattern = Pattern(
-        name="aws_key",
+        name="aws_access_key_pattern",
         regex=r"AKIA[0-9A-Z]{16}",
-        score=0.8
+        score=0.9,
     )
 
     aws_recognizer = PatternRecognizer(
         supported_entity="AWS_API_KEY",
-        patterns=[aws_pattern]
-    )
-
-    # OpenAI / Anthropic API Key detection
-    sk_pattern = Pattern(
-        name="sk_key",
-        regex=r"sk-[a-zA-Z0-9]{32,48}",
-        score=0.8
-    )
-
-    sk_recognizer = PatternRecognizer(
-        supported_entity="SECRET_KEY",
-        patterns=[sk_pattern]
+        patterns=[aws_pattern],
     )
 
     analyzer.registry.add_recognizer(aws_recognizer)
-    analyzer.registry.add_recognizer(sk_recognizer)
+
+    # Secret Key recognizer
+    secret_pattern = Pattern(
+        name="secret_key_pattern",
+        regex=r"sk-[a-zA-Z0-9]{32,48}",
+        score=0.85,
+    )
+
+    secret_recognizer = PatternRecognizer(
+        supported_entity="SECRET_KEY",
+        patterns=[secret_pattern],
+    )
+
+    analyzer.registry.add_recognizer(secret_recognizer)
 
     return analyzer
 
 
-# Initialize analyzer once
-analyzer = get_analyzer()
+# Scan text for sensitive information
+def scan_for_pii(text):
+    if not text or not text.strip():
+        return []
 
+    analyzer = get_analyzer()
 
-def scan_for_pii(text: str, filename: str = "Unknown"):
-    """
-    Scans text for PII and API secrets.
-    Returns a list of finding dictionaries.
-    """
+    results = analyzer.analyze(
+        text=text,
+        language="en",
+        entities=[
+            "EMAIL_ADDRESS",
+            "PHONE_NUMBER",
+            "CREDIT_CARD",
+            "US_SSN",
+            "PERSON",
+            "AWS_API_KEY",
+            "SECRET_KEY",
+        ],
+    )
 
     findings = []
 
-    entities = [
-        "EMAIL_ADDRESS",
-        "PHONE_NUMBER",
-        "CREDIT_CARD",
-        "US_SSN",
-        "PERSON",
-        "AWS_API_KEY",
-        "SECRET_KEY"
-    ]
+    for result in results:
+        start = result.start
+        end = result.end
 
-    try:
-        results = analyzer.analyze(
-            text=text,
-            entities=entities,
-            language="en"
-        )
+        original_text = text[start:end]
 
-        for result in results:
-
-            if result.score > 0.5:
-
-                start_idx = max(0, result.start - 20)
-                end_idx = min(len(text), result.end + 20)
-
-                snippet = text[start_idx:end_idx].replace("\n", " ")
-
-                original_value = text[result.start:result.end]
-
-                redacted_snippet = snippet.replace(
-                    original_value,
-                    f"[{result.entity_type}]"
-                )
-
-                findings.append({
-                    "type": "Sensitive Data Leakage",
-                    "filename": filename,
-                    "payload": result.entity_type,
-                    "snippet": f"...{redacted_snippet}...",
-                    "severity": (
-                        "Critical"
-                        if "KEY" in result.entity_type
-                        else "High"
-                    )
-                })
-
-    except Exception as e:
-        print(f"Error scanning for PII: {e}")
+        findings.append({
+            "entity_type": result.entity_type,
+            "text": original_text,
+            "score": round(result.score, 2),
+            "start": start,
+            "end": end,
+            "severity": (
+                "High" if result.score >= 0.8
+                else "Medium"
+            ),
+            "redacted_text": (
+                text[:start]
+                + "*" * len(original_text)
+                + text[end:]
+            ),
+        })
 
     return findings
