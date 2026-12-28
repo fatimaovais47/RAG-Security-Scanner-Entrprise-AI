@@ -69,7 +69,7 @@ def get_analyzer():
 
 
 # Scan text for sensitive information
-def scan_for_pii(text, filename=none):
+def scan_for_pii(text, filename=None):
     if not text or not text.strip():
         return []
 
