@@ -1,18 +1,8 @@
 
 streamlit
-fastapi
-uvicorn
-chromadb
-presidio-analyzer
-presidio-anonymizer
-openai
-anthropic
-python-multipart
-jinja2
+google-genai
+python-dotenv
 pdfplumber
 python-docx
+numpy==2.2.6
 pandas
-matplotlib
-pytest
-spacy==3.8.7
-https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
