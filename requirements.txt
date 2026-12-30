@@ -4,5 +4,5 @@ google-genai
 python-dotenv
 pdfplumber
 python-docx
-numpy==2.2.6
+numpy==2.2.0
 pandas
